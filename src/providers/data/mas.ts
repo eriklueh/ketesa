@@ -1,5 +1,5 @@
-import { DeleteParams, HttpError, PaginationPayload, RaRecord, SortPayload, UpdateParams } from "react-admin";
-import { useStore } from "react-admin";
+import type { DeleteParams, PaginationPayload, RaRecord, SortPayload, UpdateParams } from "../types/ra-compat";
+import { HttpError } from "../HttpError";
 
 import {
   MASCompatSessionListResponse,
@@ -39,11 +39,11 @@ export const isMAS = (): boolean => {
 };
 
 /**
- * React hook for components — reactive, backed by react-admin store.
+ * React hook for components — delegates to isMAS() which reads localStorage.
+ * The MAS flag only changes at login time (page will reload anyway).
  */
 export const useIsMAS = (): boolean => {
-  const [value] = useStore<boolean>("isMAS", false);
-  return value;
+  return isMAS();
 };
 
 /**
@@ -540,7 +540,7 @@ export const getMASUsersAsMainResource = () => ({
   },
   // Re-fetch after beforeUpdate has dispatched MAS action calls
   update: (params: UpdateParams) => ({
-    endpoint: `/api/admin/v1/users/${params.previousData.mas_id}`,
+    endpoint: `/api/admin/v1/users/${params.previousData!.mas_id}`,
     method: "GET",
   }),
 });

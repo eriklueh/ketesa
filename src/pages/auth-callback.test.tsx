@@ -4,7 +4,7 @@ describe("auth-callback entrypoint", () => {
   beforeEach(() => {
     jest.resetModules();
     jest.unmock("../utils/config");
-    jest.unmock("../components/etke.cc/InstanceConfig");
+    jest.unmock("../utils/instanceConfig");
     jest.unmock("../providers/auth");
   });
 
@@ -37,7 +37,6 @@ describe("auth-callback entrypoint", () => {
     expect(location.href).toBe("http://localhost/auth-callback?code=abc");
     expect(rootElement?.textContent).toContain("Authentication error");
     expect(rootElement?.textContent).toContain("nope");
-    expect(rootElement?.textContent).toContain("Welcome to Ketesa");
     expect(rootElement?.textContent).toContain("Go Back");
     expect(consoleSpy).toHaveBeenCalled();
 
@@ -88,7 +87,7 @@ describe("auth-callback entrypoint", () => {
       FetchConfig: fetchConfig,
       GetConfig: getConfig,
     }));
-    jest.doMock("../components/etke.cc/InstanceConfig", () => ({
+    jest.doMock("../utils/instanceConfig", () => ({
       __esModule: true,
       FetchInstanceConfig: fetchInstanceConfig,
       GetInstanceConfig: () => ({ name: "" }),

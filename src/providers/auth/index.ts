@@ -1,5 +1,7 @@
 import { UserManager } from "oidc-client-ts";
-import { AuthProvider, HttpError, Options, fetchUtils } from "react-admin";
+import type { AuthProvider } from "../types/ra-compat";
+import { HttpError } from "../HttpError";
+import { fetchJson, type FetchJsonOptions } from "../fetchJson";
 
 import createLogger from "../../utils/logger";
 
@@ -9,7 +11,7 @@ import { AuthMetadata, handleOIDCAuth, refreshAccessToken } from "../matrix";
 import { detectAndSetMAS } from "../data/mas";
 import { initResources } from "../data";
 import { fetchServerVersions, clearServerVersions } from "../serverVersion";
-import { FetchInstanceConfig, GetInstanceConfig } from "../../components/etke.cc/InstanceConfig";
+import { FetchInstanceConfig, GetInstanceConfig } from "../../utils/instanceConfig";
 import { ClearConfig, FetchWellKnownConfig, GetConfig, SetExternalAuthProvider } from "../../utils/config";
 import { decodeURLComponent } from "../../utils/safety";
 import { MatrixError, displayError } from "../../utils/error";
@@ -76,7 +78,7 @@ const authProvider: AuthProvider = {
       deviceName = icfg.name;
     }
 
-    let options: Options = {
+    let options: FetchJsonOptions = {
       method: "POST",
       credentials: config.corsCredentials as RequestCredentials,
       headers: new Headers({
@@ -122,7 +124,7 @@ const authProvider: AuthProvider = {
         };
       }
 
-      response = await fetchUtils.fetchJson(login_api_url, options);
+      response = await fetchJson(login_api_url, options);
       const json = response.json;
 
       let homeserverFromMXID = "";
@@ -176,7 +178,7 @@ const authProvider: AuthProvider = {
       return Promise.reject();
     }
 
-    const options: Options = {
+    const options: FetchJsonOptions = {
       headers: new Headers({
         Accept: "application/json",
         Authorization: `Bearer ${access_token}`,
@@ -187,7 +189,7 @@ const authProvider: AuthProvider = {
 
     try {
       let avatar_url = "";
-      const response = await fetchUtils.fetchJson(whoami_api_url, options);
+      const response = await fetchJson(whoami_api_url, options);
       if (response.json.avatar_url) {
         const mediaresp = await fetchAuthenticatedMedia(response.json.avatar_url, "thumbnail");
         const blob = await mediaresp.blob();
@@ -260,7 +262,7 @@ const authProvider: AuthProvider = {
     // Get user_id from whoami endpoint
     const whoamiUrl = `${decoded_base_url}/_matrix/client/v3/account/whoami`;
     try {
-      const whoamiResponse = await fetchUtils.fetchJson(whoamiUrl, {
+      const whoamiResponse = await fetchJson(whoamiUrl, {
         headers: new Headers({
           Accept: "application/json",
           Authorization: `Bearer ${access_token}`,
@@ -316,7 +318,7 @@ const authProvider: AuthProvider = {
     const logout_api_url = localStorage.getItem("base_url") + "/_matrix/client/v3/logout";
     const access_token = localStorage.getItem("access_token");
 
-    const options: Options = {
+    const options: FetchJsonOptions = {
       method: "POST",
       credentials: GetConfig().corsCredentials as RequestCredentials,
       headers: new Headers({
@@ -331,7 +333,7 @@ const authProvider: AuthProvider = {
 
     if (typeof access_token === "string") {
       try {
-        await fetchUtils.fetchJson(logout_api_url, options);
+        await fetchJson(logout_api_url, options);
       } catch (err) {
         log.warn("logout: server call failed (session cleared anyway)", err);
       } finally {

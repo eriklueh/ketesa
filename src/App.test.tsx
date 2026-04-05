@@ -10,12 +10,7 @@ jest.mock("./providers/auth", () => ({
   },
 }));
 
-import polyglotI18nProvider from "ra-i18n-polyglot";
-import englishMessages from "./i18n/en";
-
 import App from "./App";
-
-const i18nProvider = polyglotI18nProvider(() => englishMessages, "en");
 
 describe("App", () => {
   beforeEach(() => {
@@ -26,8 +21,8 @@ describe("App", () => {
   });
 
   it("renders", async () => {
-    render(<App i18nProvider={i18nProvider} />);
+    render(<App />);
 
-    await screen.findAllByText("Welcome to Ketesa");
+    await screen.findAllByText("Loading...");
   });
 });

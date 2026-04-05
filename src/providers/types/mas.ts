@@ -1,4 +1,4 @@
-import type { DeleteParams, RaRecord, UpdateParams } from "react-admin";
+import type { DeleteParams, RaRecord, UpdateParams } from "./ra-compat";
 
 export interface MasPaginationLinks {
   self?: string;

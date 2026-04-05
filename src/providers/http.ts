@@ -1,4 +1,5 @@
-import { HttpError, Options, fetchUtils } from "react-admin";
+import { HttpError } from "./HttpError";
+import { fetchJson, type FetchJsonOptions } from "./fetchJson";
 
 import { refreshAccessToken } from "./matrix";
 import { GetConfig } from "../utils/config";
@@ -11,7 +12,7 @@ const log = createLogger("http");
 let ongoingRefresh: Promise<boolean> | null = null;
 
 // Adds the access token to all requests
-export const jsonClient = async (url: string, options: Options = {}) => {
+export const jsonClient = async (url: string, options: FetchJsonOptions = {}) => {
   // Check if token needs refresh before making the request
   const access_token_expires_at = localStorage.getItem("access_token_expires_at");
   const refreshToken = localStorage.getItem("refresh_token");
@@ -46,7 +47,7 @@ export const jsonClient = async (url: string, options: Options = {}) => {
     };
   }
   try {
-    const response = await fetchUtils.fetchJson(url, options);
+    const response = await fetchJson(url, options);
     return response;
   } catch (err) {
     const error = err as HttpError;

@@ -1,15 +1,16 @@
-import {
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import type {
   DataProvider,
   DeleteManyParams,
   DeleteParams,
-  HttpError,
   Identifier,
   PaginationPayload,
   RaRecord,
   SortPayload,
   UpdateParams,
-  withLifecycleCallbacks,
-} from "react-admin";
+} from "../types/ra-compat";
+import { HttpError } from "../HttpError";
+import { withLifecycleCallbacks } from "../withLifecycleCallbacks";
 
 import { jsonClient } from "../http";
 import {
@@ -101,45 +102,45 @@ export const initResources = () => {
   if (isMAS()) {
     resourceMap.registration_tokens = getMASRegistrationTokensResource();
     // Swap users to MAS-backed resource; Synapse tabs still work because id = @user:homeserver
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).users = getMASUsersAsMainResource();
     // mas_users registered with ULID ids for ReferenceInput in user-email create
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_users = getMASUsersResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_user_emails = getMASUserEmailsResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_compat_sessions = getMASCompatSessionsResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_oauth2_sessions = getMASAuth2SessionsResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_personal_sessions = getMASPersonalSessionsResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_user_sessions = getMASUserSessionsResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_upstream_oauth_links = getMASUpstreamOAuthLinksResource();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).mas_upstream_oauth_providers = getMASUpstreamOAuthProvidersResource();
   } else {
     resourceMap.registration_tokens = synapseRegistrationTokensResource;
     // Restore Synapse users resource
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     (resourceMap as any).users = synapseResourceMap.users;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_users;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_user_emails;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_compat_sessions;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_oauth2_sessions;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_personal_sessions;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_user_sessions;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_upstream_oauth_links;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     delete (resourceMap as any).mas_upstream_oauth_providers;
   }
 };
@@ -153,13 +154,11 @@ const resolveResource = (resource: string) => {
   const homeserver = localStorage.getItem("base_url");
   if (!homeserver) throw Error("Homeserver not set");
   if (!(resource in resourceMap)) throw Error(`Resource ${resource} not found`);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const res = resourceMap[resource as keyof typeof resourceMap] as any;
   const baseUrl = res.isMAS ? getMASBaseUrl() : homeserver;
   return { res, baseUrl, homeserver };
 };
 
-/* eslint-disable  @typescript-eslint/no-explicit-any */
 function filterNullValues(key: string, value: any) {
   // Filtering out null properties
   // to reset user_type from user, it must be null
@@ -452,7 +451,7 @@ const baseDataProvider: SynapseDataProvider = {
       : `${endpoint_url}?${new URLSearchParams(filterUndefined(query)).toString()}`;
 
     const { json } = await jsonClient(url);
-    let formattedData = json[res.data].map(res.map);
+    let formattedData = await Promise.all(json[res.data].map(res.map));
 
     if (res.isMAS) {
       const cursorKey = buildMASCursorKey(resource, perPage, params.filter);
@@ -484,7 +483,7 @@ const baseDataProvider: SynapseDataProvider = {
 
     const endpoint_url = baseUrl + res.path;
     const { json } = await jsonClient(`${endpoint_url}/${encodeURIComponent(params.id)}`);
-    return { data: res.map(json) };
+    return { data: await res.map(json) };
   },
 
   getMany: async (resource, params) => {
@@ -599,14 +598,14 @@ const baseDataProvider: SynapseDataProvider = {
         options.body = JSON.stringify(upd.body, filterNullValues);
       }
       const { json } = await jsonClient(baseUrl + upd.endpoint, options);
-      return { data: res.map(json) };
+      return { data: await res.map(json) };
     }
 
     const { json } = await jsonClient(`${endpoint_url}/${encodeURIComponent(params.id)}`, {
       method: "PUT",
       body: JSON.stringify(params.data, filterNullValues),
     });
-    return { data: res.map(json) };
+    return { data: await res.map(json) };
   },
 
   updateMany: async (resource, params) => {
@@ -647,7 +646,7 @@ const baseDataProvider: SynapseDataProvider = {
       return { data: converted };
     }
 
-    return { data: res.map(json) };
+    return { data: await res.map(json) };
   },
 
   createMany: async (resource: string, params: { ids: Identifier[]; data: RaRecord }) => {

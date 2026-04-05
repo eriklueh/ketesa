@@ -1,4 +1,4 @@
-import type { DataProvider, Identifier } from "react-admin";
+import type { DataProvider, Identifier } from "./ra-compat";
 
 import type { AccountDataModel, ExperimentalFeaturesModel, RateLimitsModel, UsernameAvailabilityResult } from "./users";
 import type { EventContextResult, RoomHierarchyResult, RoomMessagesResult } from "./rooms";
@@ -73,6 +73,7 @@ export interface SynapseDataProvider extends DataProvider {
   deleteMedia: (params: DeleteMediaParams) => Promise<DeleteMediaResult>;
   purgeRemoteMedia: (params: DeleteMediaParams) => Promise<DeleteMediaResult>;
   uploadMedia: (params: UploadMediaParams) => Promise<UploadMediaResult>;
+  getFeatures: (id: Identifier) => Promise<ExperimentalFeaturesModel>;
   updateFeatures: (id: Identifier, features: ExperimentalFeaturesModel) => Promise<void>;
   getRateLimits: (id: Identifier) => Promise<RateLimitsModel>;
   setRateLimits: (id: Identifier, rateLimits: RateLimitsModel) => Promise<void>;

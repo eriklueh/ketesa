@@ -1,4 +1,6 @@
-import { TranslationMessages } from "ra-core";
+export interface TranslationMessages {
+  [key: string]: TranslationMessages | string;
+}
 
 export interface SynapseTranslationMessages extends TranslationMessages {
   ketesa: {

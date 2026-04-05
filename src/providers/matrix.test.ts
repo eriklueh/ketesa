@@ -1,11 +1,9 @@
-import { fetchUtils } from "react-admin";
+import * as fetchJsonModule from "./fetchJson";
 
 import { isValidBaseUrl, splitMxid, resolveBaseUrlWithWellKnown } from "./matrix";
 
-jest.mock("react-admin", () => ({
-  fetchUtils: {
-    fetchJson: jest.fn(),
-  },
+jest.mock("./fetchJson", () => ({
+  fetchJson: jest.fn(),
 }));
 
 describe("splitMxid", () => {
@@ -72,7 +70,7 @@ describe("isValidBaseUrl", () => {
 });
 
 describe("resolveBaseUrlWithWellKnown", () => {
-  const fetchJsonMock = fetchUtils.fetchJson as jest.Mock;
+  const fetchJsonMock = fetchJsonModule.fetchJson as jest.Mock;
 
   afterEach(() => {
     fetchJsonMock.mockReset();

@@ -1,4 +1,5 @@
-import { DeleteParams, RaRecord, fetchUtils } from "react-admin";
+import { fetchJson } from "./fetchJson";
+import type { DeleteParams, RaRecord } from "./types/ra-compat";
 
 import { jsonClient } from "./http";
 import createLogger from "../utils/logger";
@@ -6,7 +7,7 @@ import createLogger from "../utils/logger";
 const log = createLogger("matrix");
 import { Room, UploadMediaParams, UploadMediaResult } from "./types";
 
-import { GetInstanceConfig } from "../components/etke.cc/InstanceConfig";
+import { GetInstanceConfig } from "../utils/instanceConfig";
 import { generateDeviceId } from "../utils/password";
 
 export const splitMxid = (mxid: string) => {
@@ -33,7 +34,7 @@ export const resolveBaseUrlWithWellKnown = async (baseUrl: string): Promise<stri
 
   const wellKnownUrl = `${origin}/.well-known/matrix/client`;
   try {
-    const response = await fetchUtils.fetchJson(wellKnownUrl, { method: "GET" });
+    const response = await fetchJson(wellKnownUrl, { method: "GET" });
     const wkBaseUrl = response.json?.["m.homeserver"]?.base_url;
     if (typeof wkBaseUrl === "string" && wkBaseUrl.trim() !== "") {
       const resolved = wkBaseUrl.replace(/\/+$/g, "");
@@ -55,7 +56,7 @@ export const resolveBaseUrlWithWellKnown = async (baseUrl: string): Promise<stri
 export const getWellKnownUrl = async (domain: string) => {
   const wellKnownUrl = `https://${domain}/.well-known/matrix/client`;
   try {
-    const response = await fetchUtils.fetchJson(wellKnownUrl, { method: "GET" });
+    const response = await fetchJson(wellKnownUrl, { method: "GET" });
     return response.json["m.homeserver"].base_url;
   } catch {
     // if there is no .well-known entry, return the domain itself
@@ -66,7 +67,7 @@ export const getWellKnownUrl = async (domain: string) => {
 /** Get supported Matrix features */
 export const getSupportedFeatures = async (baseUrl: string) => {
   const versionUrl = `${baseUrl}/_matrix/client/versions`;
-  const response = await fetchUtils.fetchJson(versionUrl, { method: "GET" });
+  const response = await fetchJson(versionUrl, { method: "GET" });
   return response.json;
 };
 
@@ -77,18 +78,18 @@ export const getSupportedFeatures = async (baseUrl: string) => {
  */
 export const getSupportedLoginFlows = async (baseUrl: string) => {
   const loginFlowsUrl = `${baseUrl}/_matrix/client/v3/login`;
-  const response = await fetchUtils.fetchJson(loginFlowsUrl, { method: "GET" });
+  const response = await fetchJson(loginFlowsUrl, { method: "GET" });
   return response.json.flows;
 };
 
 export const getAuthMetadata = async (baseUrl: string): Promise<AuthMetadata | null> => {
   let authMetadataUrl = `${baseUrl}/_matrix/client/unstable/org.matrix.msc2965/auth_metadata`;
   try {
-    let response = await fetchUtils.fetchJson(authMetadataUrl, { method: "GET" });
+    let response = await fetchJson(authMetadataUrl, { method: "GET" });
     if (response.status !== 200) {
       // Fallback to stable endpoint
       authMetadataUrl = `${baseUrl}/_matrix/client/auth_metadata`;
-      response = await fetchUtils.fetchJson(authMetadataUrl, { method: "GET" });
+      response = await fetchJson(authMetadataUrl, { method: "GET" });
     }
 
     return response.json;
@@ -123,7 +124,7 @@ export const refreshAccessToken = async (): Promise<boolean> => {
       client_id: clientId,
     });
 
-    const response = await fetchUtils.fetchJson(tokenEndpoint, {
+    const response = await fetchJson(tokenEndpoint, {
       method: "POST",
       headers: new Headers({
         Accept: "application/json",
@@ -204,7 +205,7 @@ export const registerClient = async (registrationEndpoint: string, clientUrl: st
       logo_uri: logoUri,
     }),
   };
-  const registerResponse = await fetchUtils.fetchJson(`${registrationEndpoint}`, registerOpts);
+  const registerResponse = await fetchJson(`${registrationEndpoint}`, registerOpts);
   const json = registerResponse.json;
   log.debug("OIDC client registered", { clientId: json.client_id, clientName });
   return json;

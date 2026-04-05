@@ -1,10 +1,9 @@
-import { Loading } from "react-admin";
 import { createRoot } from "react-dom/client";
 import React from "react";
 
 import authProvider from "../providers/auth";
 import { FetchConfig, GetConfig } from "../utils/config";
-import { FetchInstanceConfig, GetInstanceConfig } from "../components/etke.cc/InstanceConfig";
+import { FetchInstanceConfig, GetInstanceConfig } from "../utils/instanceConfig";
 import createLogger from "../utils/logger";
 
 const log = createLogger("auth-callback");
@@ -66,7 +65,11 @@ export const bootstrapAuthCallback = (
 ): void => {
   ensureBaseTitle();
   const root = rootElement ? createRoot(rootElement) : null;
-  root?.render(<Loading loadingPrimary="" loadingSecondary="" />);
+  root?.render(
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100vh" }}>
+      <div>Loading...</div>
+    </div>
+  );
 
   // Fade out and remove the static loader overlay
   const loader = document.getElementById("loader");

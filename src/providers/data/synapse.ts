@@ -1,4 +1,6 @@
-import { DeleteParams, HttpError, Identifier, RaRecord, fetchUtils } from "react-admin";
+import type { DeleteParams, Identifier, RaRecord } from "../types/ra-compat";
+import { HttpError } from "../HttpError";
+import { fetchJson } from "../fetchJson";
 
 import { jsonClient } from "../http";
 import {
@@ -34,7 +36,7 @@ import { returnMXID } from "../../utils/mxid";
  * Get Synapse server version via /_synapse/admin/v1/server_version
  */
 export const getServerVersion = async (baseUrl: string): Promise<string> => {
-  const response = await fetchUtils.fetchJson(`${baseUrl}/_synapse/admin/v1/server_version`, { method: "GET" });
+  const response = await fetchJson(`${baseUrl}/_synapse/admin/v1/server_version`, { method: "GET" });
   return response.json.server_version;
 };
 
@@ -124,7 +126,7 @@ export const synapseResourceMap = {
       endpoint: `/_synapse/admin/v2/users/${encodeURIComponent(id)}/devices`,
     }),
     delete: (params: DeleteParams) => ({
-      endpoint: `/_synapse/admin/v2/users/${encodeURIComponent(params.previousData.user_id)}/devices/${params.id}`,
+      endpoint: `/_synapse/admin/v2/users/${encodeURIComponent(params.previousData!.user_id)}/devices/${params.id}`,
     }),
   },
   connections: {

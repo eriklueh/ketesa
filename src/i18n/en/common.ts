@@ -1,4 +1,4 @@
-import englishMessages from "ra-language-english";
+import englishMessages from "./base";
 
 // Top-level non-resource keys: ra built-ins + ketesa + import_users + delete_media + purge_remote_media + etkecc
 const common = {

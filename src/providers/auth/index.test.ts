@@ -21,7 +21,7 @@ jest.mock("../data/mas", () => ({
 }));
 
 import fetchMock from "jest-fetch-mock";
-import { HttpError } from "ra-core";
+import { HttpError } from "../HttpError";
 
 import authProvider from "./index";
 import { initResources } from "../data";

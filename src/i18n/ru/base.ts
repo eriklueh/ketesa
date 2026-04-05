@@ -1,4 +1,4 @@
-import type { TranslationMessages } from "ra-core";
+import type { TranslationMessages } from "../types";
 
 const russianMessages: TranslationMessages = {
   ra: {

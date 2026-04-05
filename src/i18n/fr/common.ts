@@ -1,4 +1,4 @@
-import frenchMessages from "ra-language-french";
+import frenchMessages from "./base";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const common: Record<string, any> = {

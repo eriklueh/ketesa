@@ -1,4 +1,5 @@
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import { resolve, join, dirname } from "node:path";
 import { promises as fs } from "node:fs";
@@ -12,9 +13,14 @@ let resolvedBase = "./";
 export default defineConfig(({ mode }) => ({
   appType: "mpa",
   base: "./",
+  resolve: {
+    alias: {
+      "~": resolve(__dirname, "src"),
+    },
+  },
   build: {
     target: "esnext",
-    chunkSizeWarningLimit: 1500, // react-admin itself is 500kb, @mui 350kb, and other vendor libs are 730kb+ at the moment of writing
+    chunkSizeWarningLimit: 500,
     sourcemap: mode === "development",
     rolldownOptions: {
       input: {
@@ -24,9 +30,7 @@ export default defineConfig(({ mode }) => ({
       output: {
         codeSplitting: {
           groups: [
-            { name: "ra", test: /node_modules[\\/].*(react-admin|ra-)/, priority: 20 },
-            { name: "mui", test: /node_modules[\\/]@mui/, priority: 15 },
-            { name: "react", test: /node_modules[\\/](react|react-dom|react-is|scheduler)[\\/]/, priority: 10 },
+            { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 10 },
             { name: "vendor", test: /node_modules/, priority: 5 },
           ],
         },
@@ -79,7 +83,12 @@ export default defineConfig(({ mode }) => ({
         };
 
         const assertAssetPrefix = async (filePath: string, assetsPrefix: string) => {
-          const content = await fs.readFile(filePath, "utf8");
+          let content: string;
+          try {
+            content = await fs.readFile(filePath, "utf8");
+          } catch {
+            return; // file may not exist if the build output structure changed
+          }
           const hasAssets = content.includes("assets/");
           if (!hasAssets) {
             return;
@@ -111,13 +120,20 @@ export default defineConfig(({ mode }) => ({
           const [path] = req.url.split("?");
           if (path === "/auth-callback" || path === "/auth-callback/" || path === "/auth-callback/index.html") {
             req.url = req.url.replace(path, "/src/entrypoints/auth-callback.html");
-          } else if (path === "/" || path === "/index.html") {
+          } else if (
+            // Serve index.html for all non-file, non-asset routes (SPA fallback)
+            !path.startsWith("/src/") &&
+            !path.startsWith("/node_modules/") &&
+            !path.startsWith("/@") &&
+            !path.includes(".")
+          ) {
             req.url = req.url.replace(path, "/src/entrypoints/index.html");
           }
           next();
         });
       },
     },
+    tailwindcss(),
     react(),
     (() => {
       let fontsCss = "";
@@ -185,6 +201,6 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   ssr: {
-    noExternal: ["react-dropzone", "react-admin", "ra-ui-materialui"],
+    noExternal: ["react-dropzone"],
   },
 }));

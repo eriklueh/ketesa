@@ -1,4 +1,4 @@
-import { Identifier } from "ra-core";
+import type { Identifier } from "../providers/types/ra-compat";
 
 import { GetConfig, SubscribeConfig } from "../utils/config";
 
