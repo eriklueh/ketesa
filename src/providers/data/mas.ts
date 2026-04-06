@@ -1,5 +1,6 @@
 import type { DeleteParams, PaginationPayload, RaRecord, SortPayload, UpdateParams } from "../types/ra-compat";
 import { HttpError } from "../HttpError";
+import { normalizeTS } from "../../utils/date";
 
 import {
   MASCompatSessionListResponse,
@@ -355,7 +356,7 @@ export const getMASUsersAsMainResource = () => ({
             ...record,
             avatar_src: json.avatar_url ?? null,
             displayname: json.displayname ?? null,
-            creation_ts_ms: json.creation_ts != null ? json.creation_ts * 1000 : null,
+            creation_ts_ms: normalizeTS(json.creation_ts),
             is_guest: !!json.is_guest,
             shadow_banned: !!json.shadow_banned,
             erased: !!json.erased,
@@ -428,7 +429,7 @@ export const getMASUsersAsMainResource = () => ({
           suspended: !!u.suspended,
           avatar_src: u.avatar_url ?? null,
           displayname: u.displayname ?? null,
-          creation_ts_ms: u.creation_ts,
+          creation_ts_ms: normalizeTS(u.creation_ts),
         };
 
         if (!masBaseUrl) return synapseRecord;
@@ -466,7 +467,7 @@ export const getMASUsersAsMainResource = () => ({
             suspended: !!u.suspended,
             avatar_src: u.avatar_url ?? null,
             displayname: u.displayname ?? null,
-            creation_ts_ms: u.creation_ts,
+            creation_ts_ms: normalizeTS(u.creation_ts),
           };
         } catch {
           // MAS lookup failed — return Synapse-only record
@@ -516,7 +517,7 @@ export const getMASUsersAsMainResource = () => ({
         ...masRecord,
         avatar_src: synapseJson.avatar_url ?? null,
         displayname: synapseJson.displayname ?? null,
-        creation_ts_ms: synapseJson.creation_ts != null ? synapseJson.creation_ts * 1000 : null,
+        creation_ts_ms: normalizeTS(synapseJson.creation_ts),
         suspended: !!synapseJson.suspended,
         shadow_banned: !!synapseJson.shadow_banned,
       };

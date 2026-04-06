@@ -338,6 +338,7 @@ export interface SynapseTranslationMessages extends TranslationMessages {
           knock: string;
           invite: string;
           private: string;
+          restricted: string;
         };
         guest_access: {
           can_join: string;
@@ -708,6 +709,21 @@ export interface SynapseTranslationMessages extends TranslationMessages {
           success: string;
         };
       };
+    };
+    account_data: {
+      name: string;
+    };
+    joined_rooms: {
+      name: string;
+    };
+    memberships: {
+      name: string;
+    };
+    room_members: {
+      name: string;
+    };
+    destination_rooms: {
+      name: string;
     };
     mas_users: {
       name: string;

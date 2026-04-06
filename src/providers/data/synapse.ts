@@ -237,6 +237,7 @@ export const synapseResourceMap = {
     data: "rooms",
     total: (json: { rooms: DatabaseRoomStatistic[] }) => json.rooms.length,
     noQueryParams: true,
+    ignoredErrors: [500],
   },
   user_media_statistics: {
     path: "/_synapse/admin/v1/statistics/users/media",

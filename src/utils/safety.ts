@@ -22,3 +22,12 @@ export const JSONStringify = (value: unknown, fallback = ""): string => {
     return fallback;
   }
 };
+
+/**
+ * Try-translate: attempt to translate a key, falling back to a default value
+ * if no translation exists. Polyglot returns the key itself when no match is found.
+ */
+export const tt = (translate: (key: string) => string, key: string, fallback: string): string => {
+  const t = translate(key);
+  return t !== key ? t : fallback;
+};
