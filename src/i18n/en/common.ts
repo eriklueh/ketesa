@@ -33,6 +33,7 @@ const common = {
         limits: "Rate Limits",
         account_data: "Account Data",
         sessions: "Sessions",
+        account_status: "Account status",
       },
       danger_zone: "Danger zone",
     },

@@ -183,7 +183,7 @@ export function UserList() {
     if (systemUsersFilter === "false") filter.system_users = false;
   }
 
-  const { data, total, pageInfo, isLoading, error } = useResourceList({
+  const { data, total, pageInfo, isLoading, error, refetch } = useResourceList({
     resource: "users",
     pagination: { page, perPage },
     sort,
@@ -434,6 +434,7 @@ export function UserList() {
             pageInfo={pageInfo}
             isLoading={isLoading}
             error={error}
+            onRetry={refetch}
             columns={columns}
             rowKey="id"
             onRowClick={handleRowClick}

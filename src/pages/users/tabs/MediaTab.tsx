@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Calendar, HardDrive, FileType } from "lucide-react";
 
 import { useResourceManyRef } from "../../../hooks/useResourceManyRef";
-import { useTranslate } from "../../../i18n/provider";
-import { useLocale } from "../../../i18n/provider";
-import { DATE_FORMAT } from "../../../utils/date";
+import { useTranslate, useLocale } from "../../../i18n/provider";
 import { formatBytes } from "../../../utils/formatBytes";
 import { decodeURLComponent } from "../../../utils/safety";
 import { DataTable, type Column } from "../../../components/shared/DataTable";
 import { Pagination } from "../../../components/shared/Pagination";
+import { EmptyState } from "../../../components/shared/EmptyState";
+import { Card, CardContent } from "../../../components/ui/card";
+import { Badge } from "../../../components/ui/badge";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../../../components/ui/tooltip";
 
 interface MediaRecord {
   id: string;
@@ -39,68 +41,112 @@ export function MediaTab({ userId }: MediaTabProps) {
     sort: { field: "created_ts", order: "DESC" },
   });
 
+  const formatDate = (ts: number | undefined) => {
+    if (!ts) return "\u2014";
+    const date = new Date(ts);
+    const now = new Date();
+    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) return "Today";
+    if (diffDays === 1) return "Yesterday";
+    if (diffDays < 30) return `${diffDays}d ago`;
+    return date.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+  };
+
   const columns: Column<MediaRecord>[] = [
-    {
-      key: "media_id",
-      header: translate("resources.users_media.fields.media_id"),
-      render: (value: string) => (
-        <span className="break-all max-w-[180px] inline-block truncate" title={value}>
-          {value}
-        </span>
-      ),
-    },
     {
       key: "upload_name",
       header: translate("resources.users_media.fields.upload_name"),
-      render: (value: string | undefined) => (value ? decodeURLComponent(value) : "\u2014"),
+      className: "min-w-[180px]",
+      render: (value: string | undefined, record: MediaRecord) => (
+        <div className="flex flex-col min-w-0">
+          <span className="truncate text-sm font-medium text-foreground max-w-[250px]" title={value ? decodeURLComponent(value) : record.media_id}>
+            {value ? decodeURLComponent(value) : record.media_id}
+          </span>
+          {value && (
+            <span className="truncate text-xs text-muted-foreground max-w-[250px] font-mono" title={record.media_id}>
+              {record.media_id}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: "media_type",
       header: translate("resources.users_media.fields.media_type"),
-      render: (value: string | undefined) => value || "\u2014",
+      className: "w-[120px]",
+      render: (value: string | undefined) =>
+        value ? (
+          <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal gap-1">
+            <FileType size={10} />
+            {value}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
+        ),
     },
     {
       key: "media_length",
       header: translate("resources.users_media.fields.media_length"),
-      render: (value: number | undefined) => (value != null ? formatBytes(value) : "\u2014"),
+      className: "w-[100px]",
+      render: (value: number | undefined) =>
+        value != null ? (
+          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+            <HardDrive size={11} className="opacity-50" />
+            {formatBytes(value)}
+          </span>
+        ) : (
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
+        ),
     },
     {
       key: "created_ts",
       header: translate("resources.users_media.fields.created_ts"),
-      render: (value: number | undefined) => (value ? new Date(value).toLocaleString(locale, DATE_FORMAT) : "\u2014"),
+      className: "w-[120px]",
+      render: (value: number | undefined) => {
+        if (!value) return <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>;
+        const fullDate = new Date(value).toLocaleString(locale);
+        return (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+                <Calendar size={11} className="shrink-0 opacity-50" />
+                {formatDate(value)}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent>{fullDate}</TooltipContent>
+          </Tooltip>
+        );
+      },
     },
   ];
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 size={24} className="animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (!data || data.length === 0) {
-    return (
-      <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground">
-        {translate("ra.navigation.no_results")}
-      </div>
-    );
+  if (!isLoading && (!data || data.length === 0)) {
+    return <EmptyState />;
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <DataTable<MediaRecord> data={data as MediaRecord[]} columns={columns} rowKey="media_id" isLoading={isLoading} />
-      {(total ?? 0) > perPage && (
-        <Pagination
-          page={page}
-          perPage={perPage}
-          total={total}
-          onPageChange={setPage}
-          onPerPageChange={setPerPage}
-          rowsPerPageOptions={[10, 25, 50, 100]}
+    <Card className="gap-0 py-0 overflow-hidden">
+      <CardContent className="p-0">
+        <DataTable<MediaRecord>
+          data={(data as MediaRecord[]) ?? []}
+          columns={columns}
+          rowKey="media_id"
+          isLoading={isLoading}
         />
+      </CardContent>
+      {(total ?? 0) > 0 && (
+        <div className="border-t border-border/60 px-2">
+          <Pagination
+            page={page}
+            perPage={perPage}
+            total={total}
+            onPageChange={setPage}
+            onPerPageChange={setPerPage}
+            rowsPerPageOptions={[10, 25, 50, 100]}
+          />
+        </div>
       )}
-    </div>
+    </Card>
   );
 }
 

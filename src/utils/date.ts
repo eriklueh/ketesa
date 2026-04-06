@@ -1,3 +1,12 @@
+/**
+ * Normalize a timestamp that may be in seconds (10 digits) to milliseconds (13 digits).
+ * Synapse sometimes returns creation_ts in seconds instead of milliseconds.
+ */
+export const normalizeTS = (value?: number | null): number | null | undefined => {
+  if (value == null) return value;
+  return value < 1_000_000_000_000 ? value * 1000 : value;
+};
+
 export const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "2-digit",

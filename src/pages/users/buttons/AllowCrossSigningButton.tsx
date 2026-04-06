@@ -8,9 +8,11 @@ import { useTranslate } from "../../../i18n/provider";
 
 interface AllowCrossSigningButtonProps {
   userId: string;
+  iconOnly?: boolean;
+  menuItem?: boolean;
 }
 
-export function AllowCrossSigningButton({ userId }: AllowCrossSigningButtonProps) {
+export function AllowCrossSigningButton({ userId, iconOnly, menuItem }: AllowCrossSigningButtonProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const notify = useNotify();
@@ -40,10 +42,16 @@ export function AllowCrossSigningButton({ userId }: AllowCrossSigningButtonProps
         type="button"
         onClick={() => setOpen(true)}
         disabled={loading}
-        className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        title={translate("resources.users.action.allow_cross_signing.label")}
+        className={iconOnly
+          ? "inline-flex items-center justify-center rounded-md size-7 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          : menuItem
+          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent disabled:opacity-50 cursor-default"
+          : "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        }
       >
         {loading ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />}
-        {translate("resources.users.action.allow_cross_signing.label")}
+        {!iconOnly && translate("resources.users.action.allow_cross_signing.label")}
       </button>
 
       <ConfirmDialog

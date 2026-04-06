@@ -1,6 +1,7 @@
 import { Lock, LockOpen, Shield, Globe, Users, Hash, Cpu, Eye } from "lucide-react";
 
 import { useTranslate } from "../../../i18n/provider";
+import { CopyableId } from "../../../components/shared/CopyableId";
 import type { RaRecord } from "../../../providers/types/ra-compat";
 
 function LabeledField({ label, children }: { label: string; children: React.ReactNode }) {
@@ -50,7 +51,7 @@ export function OverviewTab({ record }: OverviewTabProps) {
           <h3 className="text-lg font-semibold text-foreground break-words">
             {record.name || record.canonical_alias || record.room_id}
           </h3>
-          <p className="text-sm text-muted-foreground break-all">{record.room_id}</p>
+          <CopyableId value={String(record.room_id)} className="text-sm text-muted-foreground" />
           {record.canonical_alias && (
             <p className="text-sm text-muted-foreground break-all">{record.canonical_alias}</p>
           )}

@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, RefreshCw } from "lucide-react";
+import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
 import { DataTable, type Column } from "./DataTable";
 import { MobileList } from "./MobileList";
@@ -17,6 +18,7 @@ export interface ResourceListProps<T = any> {
   pageInfo?: { hasPreviousPage: boolean; hasNextPage: boolean };
   isLoading: boolean;
   error?: Error | null;
+  onRetry?: () => void;
 
   // Table config
   columns: Column<T>[];
@@ -96,6 +98,7 @@ export function ResourceList<T = any>({
   pageInfo,
   isLoading,
   error,
+  onRetry,
   columns,
   rowKey = "id",
   onRowClick,
@@ -197,7 +200,17 @@ export function ResourceList<T = any>({
           )}
         >
           <AlertCircle size={16} className="shrink-0" />
-          <span>{error.message || "An error occurred while loading data."}</span>
+          <span className="flex-1">{error.message || "An error occurred while loading data."}</span>
+          {onRetry && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+              className="shrink-0 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+            >
+              <RefreshCw size={14} />
+            </Button>
+          )}
         </div>
       )}
 

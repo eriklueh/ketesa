@@ -896,7 +896,7 @@ const dataProvider = withLifecycleCallbacks(baseDataProvider, [
         delete params.data.shadow_banned;
       }
 
-      if (deactivated !== undefined && erased !== undefined) {
+      if (deactivated === true && erased === true) {
         await (dataProvider as SynapseDataProvider).eraseUser(params.id);
         delete params.data.deactivated;
         delete params.data.erased;

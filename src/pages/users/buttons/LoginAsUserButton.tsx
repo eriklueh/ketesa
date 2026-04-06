@@ -9,9 +9,11 @@ import { useLocale } from "../../../i18n/provider";
 
 interface LoginAsUserButtonProps {
   userId: string | number;
+  iconOnly?: boolean;
+  menuItem?: boolean;
 }
 
-export function LoginAsUserButton({ userId }: LoginAsUserButtonProps) {
+export function LoginAsUserButton({ userId, iconOnly, menuItem }: LoginAsUserButtonProps) {
   const [open, setOpen] = useState(false);
   const [resultOpen, setResultOpen] = useState(false);
   const [useExpiry, setUseExpiry] = useState(false);
@@ -62,10 +64,16 @@ export function LoginAsUserButton({ userId }: LoginAsUserButtonProps) {
         type="button"
         onClick={handleOpen}
         disabled={loading}
-        className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        title={translate("resources.users.action.login_as.label")}
+        className={iconOnly
+          ? "inline-flex items-center justify-center rounded-md size-7 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          : menuItem
+          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent disabled:opacity-50 cursor-default"
+          : "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        }
       >
         {loading ? <Loader2 size={14} className="animate-spin" /> : <LogIn size={14} />}
-        {translate("resources.users.action.login_as.label")}
+        {!iconOnly && translate("resources.users.action.login_as.label")}
       </button>
 
       <ConfirmDialog

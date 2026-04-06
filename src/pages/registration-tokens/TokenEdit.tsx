@@ -7,8 +7,10 @@ import { useResourceOne } from "../../hooks/useResourceOne";
 import { useUpdateResource, useDeleteResource } from "../../hooks/useResourceMutation";
 import { useTranslate } from "../../i18n/provider";
 import { dateFormatter } from "../../utils/date";
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, Trash2, AlertCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
+import { Button } from "../../components/ui/button";
 
 const tokenEditSchema = z.object({
   uses_allowed: z.number().int().optional().nullable(),
@@ -97,11 +99,13 @@ export function TokenEdit() {
   const navigate = useNavigate();
   const { tokenId } = useParams({ strict: false }) as { tokenId: string };
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const {
     data: record,
     isLoading,
     error,
+    refetch,
   } = useResourceOne({
     resource: "registration_tokens",
     id: tokenId,
@@ -130,14 +134,14 @@ export function TokenEdit() {
     void navigate({ to: "/registration-tokens" });
   };
 
-  const handleDelete = async () => {
-    if (!window.confirm(translate("ra.message.delete_content"))) return;
+  const handleDeleteConfirm = async () => {
     setIsDeleting(true);
     try {
       await deleteMutation.mutateAsync({ id: tokenId, previousData: record });
       void navigate({ to: "/registration-tokens" });
     } finally {
       setIsDeleting(false);
+      setShowDeleteConfirm(false);
     }
   };
 
@@ -151,8 +155,17 @@ export function TokenEdit() {
 
   if (error) {
     return (
-      <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-        {error.message || "Failed to load token."}
+      <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <AlertCircle size={16} className="shrink-0" />
+        <span className="flex-1">{error.message || "Failed to load token."}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          className="shrink-0 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+        >
+          <RefreshCw size={14} />
+        </Button>
       </div>
     );
   }
@@ -172,15 +185,15 @@ export function TokenEdit() {
         <h2 className="text-lg font-semibold text-foreground">
           {translate("ra.action.edit")} {translate("resources.registration_tokens.name")}
         </h2>
-        <button
-          type="button"
-          onClick={handleDelete}
-          disabled={isDeleting}
-          className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors text-destructive border border-destructive/30 hover:bg-destructive/10 disabled:opacity-60 disabled:cursor-not-allowed"
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setShowDeleteConfirm(true)}
+          className="text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
         >
-          {isDeleting ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+          <Trash2 size={14} />
           {translate("ra.action.delete")}
-        </button>
+        </Button>
       </div>
       <ResourceForm
         schema={tokenEditSchema}
@@ -191,6 +204,17 @@ export function TokenEdit() {
       >
         <TokenEditFields record={record} />
       </ResourceForm>
+
+      <ConfirmDialog
+        open={showDeleteConfirm}
+        title={translate("ra.action.delete")}
+        content={translate("ra.message.delete_content")}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        confirmLabel={translate("ra.action.delete")}
+        confirmVariant="destructive"
+        isPending={isDeleting}
+      />
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import { useState, useCallback } from "react";
+import { HardDrive, Image } from "lucide-react";
 
 import { useResourceList } from "../../hooks/useResourceList";
 import { ResourceList, type Column } from "../../components/shared/ResourceList";
+import { Card, CardContent } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
 import { useTranslate } from "../../i18n/provider";
 import { useDocTitle } from "../../components/hooks/useDocTitle";
 import { formatBytes } from "../../utils/formatBytes";
@@ -28,7 +31,7 @@ export function UserMediaStats() {
 
   const filter = search ? { search_term: search } : {};
 
-  const { data, total, pageInfo, isLoading, error } = useResourceList({
+  const { data, total, pageInfo, isLoading, error, refetch } = useResourceList({
     resource: "user_media_statistics",
     pagination: { page, perPage },
     sort,
@@ -46,53 +49,90 @@ export function UserMediaStats() {
     {
       key: "user_id",
       header: translate("resources.users.fields.id", { _: "User ID" }),
-      className: "break-all",
-    },
-    {
-      key: "displayname",
-      header: translate("resources.users.fields.displayname", { _: "Display Name" }),
+      className: "min-w-[250px]",
+      render: (value: string, record: UserMediaRecord) => (
+        <div className="flex flex-col min-w-0">
+          <span className="truncate font-medium text-foreground text-sm leading-tight">
+            {record.displayname || value}
+          </span>
+          {record.displayname && (
+            <span className="truncate text-xs text-muted-foreground leading-tight mt-0.5">{value}</span>
+          )}
+        </div>
+      ),
     },
     {
       key: "media_count",
       header: translate("resources.user_media_statistics.fields.media_count", { _: "Media Count" }),
+      className: "w-[120px]",
+      render: (value: number) => (
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+          <Image size={12} className="shrink-0 opacity-50" />
+          {value?.toLocaleString() ?? 0}
+        </span>
+      ),
     },
     {
       key: "media_length",
       header: translate("resources.user_media_statistics.fields.media_length", { _: "Media Size" }),
-      render: (value: number) => formatBytes(value),
+      className: "w-[120px]",
+      render: (value: number) => (
+        <Badge variant="outline" className="text-[11px] font-medium px-1.5 py-0.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20 tabular-nums">
+          <HardDrive size={11} className="mr-1" />
+          {formatBytes(value)}
+        </Badge>
+      ),
     },
   ];
 
   return (
-    <ResourceList<UserMediaRecord>
-      title={translate("resources.user_media_statistics.name", { smart_count: 2 })}
-      data={data as UserMediaRecord[]}
-      total={total}
-      pageInfo={pageInfo}
-      isLoading={isLoading}
-      error={error}
-      columns={columns}
-      rowKey="id"
-      page={page}
-      perPage={perPage}
-      onPageChange={setPage}
-      onPerPageChange={setPerPage}
-      rowsPerPageOptions={[10, 25, 50, 100, 500, 1000]}
-      sort={sort}
-      onSort={handleSort}
-      searchValue={search}
-      onSearchChange={setSearch}
-      searchPlaceholder={translate("ra.action.search", { _: "Search" })}
-      mobilePrimaryText={record => <span className="break-all">{record.displayname || record.user_id}</span>}
-      mobileSecondaryText={record => (
-        <span>
-          {translate("resources.user_media_statistics.fields.media_count", { _: "Media Count" })}: {record.media_count}
-          {" \u00B7 "}
-          {translate("resources.user_media_statistics.fields.media_length", { _: "Media Size" })}:{" "}
-          {formatBytes(record.media_length)}
-        </span>
-      )}
-    />
+    <Card className="gap-0 py-4 overflow-hidden">
+      <CardContent className="px-0 py-0">
+        <ResourceList<UserMediaRecord>
+          inCard
+          data={data as UserMediaRecord[]}
+          total={total}
+          pageInfo={pageInfo}
+          isLoading={isLoading}
+          error={error}
+          onRetry={refetch}
+          columns={columns}
+          rowKey="id"
+          page={page}
+          perPage={perPage}
+          onPageChange={setPage}
+          onPerPageChange={setPerPage}
+          rowsPerPageOptions={[10, 25, 50, 100, 500, 1000]}
+          sort={sort}
+          onSort={handleSort}
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={translate("ra.action.search", { _: "Search" })}
+          mobilePrimaryText={record => (
+            <div className="flex flex-col min-w-0">
+              <span className="truncate font-medium text-sm">{record.displayname || record.user_id}</span>
+              {record.displayname && (
+                <span className="truncate text-xs text-muted-foreground">{record.user_id}</span>
+              )}
+            </div>
+          )}
+          mobileSecondaryText={record => (
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground tabular-nums">
+                <Image size={10} />
+                {record.media_count}
+              </span>
+              <Badge
+                variant="outline"
+                className="h-5 text-[10px] px-1.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20 tabular-nums"
+              >
+                {formatBytes(record.media_length)}
+              </Badge>
+            </div>
+          )}
+        />
+      </CardContent>
+    </Card>
   );
 }
 

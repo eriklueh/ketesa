@@ -84,7 +84,7 @@ export function RateLimitsTab({ record }: RateLimitsTabProps) {
       <CardContent className="pt-6">
         <div className="flex flex-col gap-4 max-w-md">
           <div className="space-y-2">
-            <Label htmlFor="messages_per_second">{translate("resources.users.fields.messages_per_second")}</Label>
+            <Label htmlFor="messages_per_second">{translate("resources.users.limits.messages_per_second")}</Label>
             <Input
               id="messages_per_second"
               type="number"
@@ -96,7 +96,7 @@ export function RateLimitsTab({ record }: RateLimitsTabProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="burst_count">{translate("resources.users.fields.burst_count")}</Label>
+            <Label htmlFor="burst_count">{translate("resources.users.limits.burst_count")}</Label>
             <Input
               id="burst_count"
               type="number"

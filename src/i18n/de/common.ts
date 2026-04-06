@@ -33,6 +33,7 @@ const common: Record<string, any> = {
         limits: "Rate Limits",
         account_data: "Kontodaten",
         sessions: "Sitzungen",
+        account_status: "Kontostatus",
       },
       danger_zone: "Gefahrenzone",
     },

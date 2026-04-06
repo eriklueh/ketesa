@@ -7,6 +7,8 @@ import { useTranslate } from "../../../i18n/provider";
 import { useNotify } from "../../../hooks/useNotify";
 import { DataTable, type Column } from "../../../components/shared/DataTable";
 import { Pagination } from "../../../components/shared/Pagination";
+import { ConfirmDialog } from "../../../components/shared/ConfirmDialog";
+import { Button } from "../../../components/ui/button";
 
 interface MediaRecord {
   id: string;
@@ -22,10 +24,9 @@ function DeleteMediaButton({ record }: { record: MediaRecord }) {
   const notify = useNotify();
   const deleteMutation = useDeleteResource("room_media");
   const [isPending, setIsPending] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
-  const handleDelete = async (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!window.confirm(translate("ra.message.are_you_sure"))) return;
+  const handleConfirm = async () => {
     setIsPending(true);
     try {
       await deleteMutation.mutateAsync({ id: record.id });
@@ -34,18 +35,34 @@ function DeleteMediaButton({ record }: { record: MediaRecord }) {
       notify("ra.notification.http_error", { type: "error" });
     } finally {
       setIsPending(false);
+      setShowConfirm(false);
     }
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleDelete}
-      disabled={isPending}
-      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors text-destructive hover:bg-destructive/10 disabled:opacity-60 disabled:cursor-not-allowed"
-    >
-      {isPending ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
-    </button>
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={e => {
+          e.stopPropagation();
+          setShowConfirm(true);
+        }}
+        disabled={isPending}
+        className="h-7 text-xs text-destructive hover:text-destructive hover:bg-destructive/10"
+      >
+        {isPending ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
+      </Button>
+      <ConfirmDialog
+        open={showConfirm}
+        title={translate("ra.message.are_you_sure")}
+        content={translate("ra.message.delete_content")}
+        onConfirm={handleConfirm}
+        onClose={() => setShowConfirm(false)}
+        confirmVariant="destructive"
+        isPending={isPending}
+      />
+    </>
   );
 }
 

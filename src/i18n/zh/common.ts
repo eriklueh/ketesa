@@ -26,7 +26,7 @@ const common: Record<string, any> = {
     },
     users: {
       invalid_user_id: "必须要是一个有效的 Matrix 用户 ID ，例如 @user_id:homeserver",
-      tabs: { sso: "SSO", experimental: "实验性", limits: "限制", account_data: "账户数据", sessions: "会话" },
+      tabs: { sso: "SSO", experimental: "实验性", limits: "限制", account_data: "账户数据", sessions: "会话", account_status: "账户状态" },
       danger_zone: "危险区域",
     },
     rooms: {

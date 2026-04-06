@@ -25,7 +25,7 @@ export interface SynapseTranslationMessages extends TranslationMessages {
     };
     users: {
       invalid_user_id: string;
-      tabs: { sso: string; experimental: string; limits: string; account_data: string; sessions: string };
+      tabs: { sso: string; experimental: string; limits: string; account_data: string; sessions: string; account_status: string };
       danger_zone: string;
     };
     rooms: {

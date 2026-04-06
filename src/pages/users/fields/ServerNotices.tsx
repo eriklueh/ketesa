@@ -10,13 +10,15 @@ import { cn } from "../../../lib/utils";
 interface ServerNoticesProps {
   userId?: string;
   userIds?: string[];
+  iconOnly?: boolean;
+  menuItem?: boolean;
 }
 
 /**
  * Button + dialog for sending server notices to one or more users.
  * Provide either `userId` (single) or `userIds` (bulk).
  */
-export function ServerNotices({ userId, userIds }: ServerNoticesProps) {
+export function ServerNotices({ userId, userIds, iconOnly, menuItem }: ServerNoticesProps) {
   const dataProvider = useDataProvider();
   const notify = useNotify();
   const translate = useTranslate();
@@ -58,10 +60,16 @@ export function ServerNotices({ userId, userIds }: ServerNoticesProps) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+        title={translate("resources.servernotices.action.send", { _: "Send notice" })}
+        className={iconOnly
+          ? "inline-flex items-center justify-center rounded-md size-7 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          : menuItem
+          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent cursor-default"
+          : "inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground hover:bg-accent"
+        }
       >
         <Megaphone size={14} />
-        {translate("resources.servernotices.action.send", { _: "Send notice" })}
+        {!iconOnly && translate("resources.servernotices.action.send", { _: "Send notice" })}
       </button>
 
       {/* Dialog overlay */}

@@ -33,6 +33,7 @@ const common: Record<string, any> = {
         limits: "Ограничения",
         account_data: "Данные пользователя",
         sessions: "Сессии",
+        account_status: "Статус аккаунта",
       },
       danger_zone: "Опасная зона",
     },

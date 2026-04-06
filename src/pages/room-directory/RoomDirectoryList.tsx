@@ -1,11 +1,14 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { Users, Loader2 } from "lucide-react";
 
 import { useResourceList } from "../../hooks/useResourceList";
 import { useCreateResource, useDeleteResource } from "../../hooks/useResourceMutation";
 import { ResourceList, type Column } from "../../components/shared/ResourceList";
+import { Card, CardContent } from "../../components/ui/card";
+import { Button } from "../../components/ui/button";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../../components/ui/tooltip";
 import { useTranslate } from "../../i18n/provider";
-import { Loader2 } from "lucide-react";
 
 interface RoomDirectoryRecord {
   id: string;
@@ -19,7 +22,7 @@ interface RoomDirectoryRecord {
   guest_can_join: boolean;
 }
 
-function PublishToggle({
+function UnpublishButton({
   record,
   onToggle,
   isToggling,
@@ -31,21 +34,20 @@ function PublishToggle({
   const translate = useTranslate();
   const isBusy = isToggling === record.id;
 
-  // In the room directory list, all records are currently published.
-  // The "unpublish" action removes them from the directory.
   return (
-    <button
-      type="button"
+    <Button
+      variant="outline"
+      size="sm"
       onClick={e => {
         e.stopPropagation();
         onToggle(record, false);
       }}
       disabled={isBusy}
-      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors border border-destructive/30 text-destructive hover:bg-destructive/10 disabled:opacity-60 disabled:cursor-not-allowed"
+      className="h-7 text-xs text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
     >
       {isBusy && <Loader2 size={12} className="animate-spin" />}
       {translate("resources.room_directory.action.erase")}
-    </button>
+    </Button>
   );
 }
 
@@ -105,67 +107,100 @@ export function RoomDirectoryList() {
 
   const columns: Column<RoomDirectoryRecord>[] = [
     {
-      key: "room_id",
-      header: translate("resources.rooms.fields.room_id"),
-      render: (value: string) => <span className="break-all text-xs">{value}</span>,
-    },
-    {
       key: "name",
       header: translate("resources.rooms.fields.name"),
       sortable: true,
+      className: "min-w-[200px]",
+      render: (_value: string, record: RoomDirectoryRecord) => (
+        <div className="flex flex-col min-w-0">
+          <span className="truncate font-medium text-foreground text-sm leading-tight">
+            {record.name || record.canonical_alias || record.room_id}
+          </span>
+          {record.canonical_alias && record.name && (
+            <span className="truncate text-xs text-muted-foreground leading-tight mt-0.5">
+              {record.canonical_alias}
+            </span>
+          )}
+        </div>
+      ),
     },
     {
       key: "num_joined_members",
       header: translate("resources.rooms.fields.joined_members"),
+      className: "w-[100px]",
+      render: (value: number) => (
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+          <Users size={12} className="shrink-0 opacity-50" />
+          {value?.toLocaleString() ?? 0}
+        </span>
+      ),
     },
     {
       key: "topic",
       header: translate("resources.rooms.fields.topic"),
+      className: "min-w-[200px]",
       render: (value: string) =>
         value ? (
-          <span className="line-clamp-2 max-w-xs" title={value}>
-            {value}
-          </span>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="line-clamp-1 text-sm text-muted-foreground max-w-xs">{value}</span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm">{value}</TooltipContent>
+          </Tooltip>
         ) : (
-          "\u2014"
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
         ),
     },
     {
       key: "__actions",
       header: "",
+      className: "w-[100px]",
       render: (_: unknown, record: RoomDirectoryRecord) => (
-        <PublishToggle record={record} onToggle={handleToggle} isToggling={isToggling} />
+        <UnpublishButton record={record} onToggle={handleToggle} isToggling={isToggling} />
       ),
     },
   ];
 
   return (
-    <ResourceList<RoomDirectoryRecord>
-      title={translate("resources.room_directory.name", { smart_count: 2 })}
-      data={data as RoomDirectoryRecord[]}
-      total={total}
-      pageInfo={pageInfo}
-      isLoading={isLoading}
-      error={error}
-      columns={columns}
-      rowKey="id"
-      onRowClick={handleRowClick}
-      page={page}
-      perPage={perPage}
-      onPageChange={setPage}
-      onPerPageChange={setPerPage}
-      rowsPerPageOptions={[100, 500, 1000, 2000]}
-      sort={sort}
-      onSort={handleSort}
-      mobilePrimaryText={record => (
-        <span className="break-all">{record.name || record.canonical_alias || record.room_id}</span>
-      )}
-      mobileSecondaryText={record => (
-        <span>
-          {translate("resources.rooms.fields.joined_members")}: {record.num_joined_members ?? 0}
-        </span>
-      )}
-    />
+    <Card className="gap-0 py-4 overflow-hidden">
+      <CardContent className="px-0 py-0">
+        <ResourceList<RoomDirectoryRecord>
+          inCard
+          data={data as RoomDirectoryRecord[]}
+          total={total}
+          pageInfo={pageInfo}
+          isLoading={isLoading}
+          error={error}
+          onRetry={refetch}
+          columns={columns}
+          rowKey="id"
+          onRowClick={handleRowClick}
+          page={page}
+          perPage={perPage}
+          onPageChange={setPage}
+          onPerPageChange={setPerPage}
+          rowsPerPageOptions={[100, 500, 1000, 2000]}
+          sort={sort}
+          onSort={handleSort}
+          mobilePrimaryText={record => (
+            <div className="flex flex-col min-w-0">
+              <span className="truncate font-medium text-sm">{record.name || record.canonical_alias || record.room_id}</span>
+              {record.canonical_alias && record.name && (
+                <span className="truncate text-xs text-muted-foreground">{record.canonical_alias}</span>
+              )}
+            </div>
+          )}
+          mobileSecondaryText={record => (
+            <div className="flex items-center gap-1.5">
+              <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground tabular-nums">
+                <Users size={10} />
+                {record.num_joined_members ?? 0}
+              </span>
+            </div>
+          )}
+        />
+      </CardContent>
+    </Card>
   );
 }
 

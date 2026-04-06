@@ -1,14 +1,20 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Lock, LockOpen, Trash2 } from "lucide-react";
+import { Lock, LockOpen, Trash2, Users, X, Globe, GlobeLock } from "lucide-react";
 
 import { useResourceList } from "../../hooks/useResourceList";
 import { useDeleteManyResources } from "../../hooks/useResourceMutation";
 import { ResourceList, type Column } from "../../components/shared/ResourceList";
 import { ConfirmDialog } from "../../components/shared/ConfirmDialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../components/ui/select";
+import { Card, CardContent } from "../../components/ui/card";
+import { Badge } from "../../components/ui/badge";
+import { Button } from "../../components/ui/button";
+import { Separator } from "../../components/ui/separator";
+import { Tooltip, TooltipTrigger, TooltipContent } from "../../components/ui/tooltip";
 import { useTranslate } from "../../i18n/provider";
 import { useNotify } from "../../hooks/useNotify";
+import { cn } from "../../lib/utils";
 
 interface RoomRecord {
   id: string;
@@ -49,7 +55,7 @@ export function RoomList() {
   if (emptyFilter === "true") filter.empty_rooms = true;
   if (emptyFilter === "false") filter.empty_rooms = false;
 
-  const { data, total, pageInfo, isLoading, error } = useResourceList({
+  const { data, total, pageInfo, isLoading, error, refetch } = useResourceList({
     resource: "rooms",
     pagination: { page, perPage },
     sort,
@@ -87,55 +93,76 @@ export function RoomList() {
 
   const columns: Column<RoomRecord>[] = [
     {
-      key: "id",
-      header: translate("resources.rooms.fields.room_id"),
-      render: (value: string) => (
-        <span className="break-all max-w-[220px] inline-block truncate" title={value}>
-          {value}
-        </span>
-      ),
-    },
-    {
       key: "name",
       header: translate("resources.rooms.fields.name"),
       sortable: true,
+      className: "min-w-[200px]",
       render: (_value: string | undefined, record: RoomRecord) => (
-        <span className="break-all">{record.name || record.canonical_alias || record.id}</span>
+        <div className="flex flex-col min-w-0">
+          <span className="truncate font-medium text-foreground text-sm leading-tight">
+            {record.name || record.canonical_alias || record.id}
+          </span>
+          {record.canonical_alias && record.name && (
+            <span className="truncate text-xs text-muted-foreground leading-tight mt-0.5">
+              {record.canonical_alias}
+            </span>
+          )}
+        </div>
       ),
     },
     {
       key: "joined_members",
       header: translate("resources.rooms.fields.joined_members"),
       sortable: true,
-    },
-    {
-      key: "canonical_alias",
-      header: translate("resources.rooms.fields.canonical_alias"),
-      render: (value: string | undefined) => (value ? <span className="break-all">{value}</span> : "\u2014"),
+      className: "w-[100px]",
+      render: (value: number) => (
+        <span className="inline-flex items-center gap-1.5 text-muted-foreground text-xs tabular-nums">
+          <Users size={12} className="shrink-0 opacity-50" />
+          {value?.toLocaleString() ?? 0}
+        </span>
+      ),
     },
     {
       key: "is_encrypted",
       header: translate("resources.rooms.fields.encryption"),
+      className: "w-[120px]",
       render: (value: boolean) =>
         value ? (
-          <span className="inline-flex items-center gap-1 text-green-600">
-            <Lock size={14} /> Yes
-          </span>
+          <Badge variant="outline" className="gap-1 text-[11px] font-medium px-1.5 py-0.5 bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20">
+            <Lock size={11} />
+            {translate("ra.boolean.true")}
+          </Badge>
         ) : (
-          <span className="inline-flex items-center gap-1 text-destructive">
-            <LockOpen size={14} /> No
-          </span>
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
         ),
     },
     {
       key: "public",
       header: translate("resources.rooms.fields.public"),
-      render: (value: boolean) => (value ? "Yes" : "No"),
+      className: "w-[100px]",
+      render: (value: boolean) =>
+        value ? (
+          <Badge variant="outline" className="gap-1 text-[11px] font-medium px-1.5 py-0.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20">
+            <Globe size={11} />
+            {translate("ra.boolean.true")}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
+        ),
     },
     {
       key: "federatable",
       header: translate("resources.rooms.fields.federatable"),
-      render: (value: boolean) => (value ? "Yes" : "No"),
+      className: "w-[120px]",
+      render: (value: boolean) =>
+        value ? (
+          <Badge variant="outline" className="gap-1 text-[11px] font-medium px-1.5 py-0.5 bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20">
+            <GlobeLock size={11} />
+            {translate("ra.boolean.true")}
+          </Badge>
+        ) : (
+          <span className="text-xs text-muted-foreground/50">{"\u2014"}</span>
+        ),
     },
   ];
 
@@ -176,57 +203,108 @@ export function RoomList() {
     </>
   );
 
-  const bulkActionsUI = (
-    <button
-      type="button"
-      onClick={() => setShowDeleteConfirm(true)}
-      className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors text-destructive border border-destructive/30 hover:bg-destructive/10"
-    >
-      <Trash2 size={14} />
-      {translate("ra.action.delete")}
-    </button>
-  );
+  const hasSelection = selectedIds.length > 0;
 
   return (
-    <>
-      <ResourceList<RoomRecord>
-        title={translate("resources.rooms.name", { smart_count: 2 })}
-        data={data as RoomRecord[]}
-        total={total}
-        pageInfo={pageInfo}
-        isLoading={isLoading}
-        error={error}
-        columns={columns}
-        rowKey="id"
-        onRowClick={handleRowClick}
-        page={page}
-        perPage={perPage}
-        onPageChange={setPage}
-        onPerPageChange={setPerPage}
-        rowsPerPageOptions={[10, 25, 50, 100, 500, 1000]}
-        sort={sort}
-        onSort={handleSort}
-        searchValue={search}
-        onSearchChange={setSearch}
-        searchPlaceholder={translate("ra.action.search")}
-        filters={filterControls}
-        selectedIds={selectedIds}
-        onSelectionChange={setSelectedIds}
-        bulkActions={bulkActionsUI}
-        mobilePrimaryText={record => (
-          <span className="break-all">{record.name || record.canonical_alias || record.id}</span>
-        )}
-        mobileSecondaryText={record => (
-          <span className="inline-flex items-center gap-2">
-            {translate("resources.rooms.fields.joined_members")}: {record.joined_members ?? 0}
-            {record.is_encrypted ? (
-              <Lock size={12} className="text-green-600" />
-            ) : (
-              <LockOpen size={12} className="text-destructive" />
+    <div className="flex flex-col gap-4">
+      <Card className="gap-0 py-4 overflow-hidden">
+        <CardContent className="px-0 py-0">
+          <ResourceList<RoomRecord>
+            inCard
+            data={data as RoomRecord[]}
+            total={total}
+            pageInfo={pageInfo}
+            isLoading={isLoading}
+            error={error}
+            onRetry={refetch}
+            columns={columns}
+            rowKey="id"
+            onRowClick={handleRowClick}
+            page={page}
+            perPage={perPage}
+            onPageChange={setPage}
+            onPerPageChange={setPerPage}
+            rowsPerPageOptions={[10, 25, 50, 100, 500, 1000]}
+            sort={sort}
+            onSort={handleSort}
+            searchValue={search}
+            onSearchChange={setSearch}
+            searchPlaceholder={translate("ra.action.search")}
+            filters={filterControls}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            mobilePrimaryText={record => (
+              <div className="flex flex-col min-w-0">
+                <span className="truncate font-medium text-sm">{record.name || record.canonical_alias || record.id}</span>
+                {record.canonical_alias && record.name && (
+                  <span className="truncate text-xs text-muted-foreground">{record.canonical_alias}</span>
+                )}
+              </div>
             )}
-          </span>
+            mobileSecondaryText={record => (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground tabular-nums">
+                  <Users size={10} />
+                  {record.joined_members ?? 0}
+                </span>
+                {record.is_encrypted && (
+                  <Badge
+                    variant="outline"
+                    className="h-5 gap-0.5 bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20 text-[10px] px-1.5"
+                  >
+                    <Lock size={10} />
+                  </Badge>
+                )}
+                {record.public && (
+                  <Badge
+                    variant="outline"
+                    className="h-5 gap-0.5 bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20 text-[10px] px-1.5"
+                  >
+                    <Globe size={10} />
+                  </Badge>
+                )}
+              </div>
+            )}
+          />
+        </CardContent>
+      </Card>
+
+      {/* ---- Floating bottom selection toolbar ---- */}
+      <div
+        className={cn(
+          "fixed bottom-4 left-1/2 z-50 -translate-x-1/2 max-w-[calc(100vw-2rem)]",
+          "flex items-center gap-2 sm:gap-3 rounded-xl border bg-card px-3 sm:px-5 py-2.5 sm:py-3 shadow-lg",
+          "transition-all duration-200 ease-out",
+          hasSelection ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-4 opacity-0"
         )}
-      />
+      >
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-md bg-primary px-1.5 text-xs font-bold text-primary-foreground tabular-nums">
+            {selectedIds.length}
+          </span>
+          <span className="text-sm text-muted-foreground hidden sm:inline">selected</span>
+        </div>
+
+        <Separator orientation="vertical" className="h-6" />
+
+        <Button
+          variant="destructive"
+          size="sm"
+          onClick={() => setShowDeleteConfirm(true)}
+        >
+          <Trash2 size={14} />
+          {translate("ra.action.delete")}
+        </Button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedIds([])}
+          className="ml-1 shrink-0 rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+          aria-label="Clear selection"
+        >
+          <X size={14} />
+        </button>
+      </div>
 
       <ConfirmDialog
         open={showDeleteConfirm}
@@ -239,7 +317,7 @@ export function RoomList() {
         confirmVariant="destructive"
         isPending={deleteMany.isPending}
       />
-    </>
+    </div>
   );
 }
 

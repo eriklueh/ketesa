@@ -1,4 +1,5 @@
 import type { DeleteParams, Identifier, RaRecord } from "../types/ra-compat";
+import { normalizeTS } from "../../utils/date";
 import { HttpError } from "../HttpError";
 import { fetchJson } from "../fetchJson";
 
@@ -79,7 +80,7 @@ export const synapseResourceMap = {
       admin: !!u.admin,
       deactivated: !!u.deactivated,
       shadow_banned: !!u.shadow_banned,
-      creation_ts_ms: u.creation_ts,
+      creation_ts_ms: normalizeTS(u.creation_ts),
     }),
     data: "users",
     total: (json: { total: number }) => json.total,

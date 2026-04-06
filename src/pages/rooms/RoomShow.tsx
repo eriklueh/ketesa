@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useParams, useNavigate } from "@tanstack/react-router";
-import { Loader2, ArrowLeft, List, Users, Image, FileText, MessageSquare, GitBranch, FastForward } from "lucide-react";
+import { Loader2, ArrowLeft, List, Users, Image, FileText, MessageSquare, GitBranch, FastForward, AlertCircle, RefreshCw } from "lucide-react";
 
 import { useResourceOne } from "../../hooks/useResourceOne";
 import { useTranslate } from "../../i18n/provider";
-import { cn } from "../../lib/utils";
+import { CopyableId } from "../../components/shared/CopyableId";
+import { Tabs, TabsContent } from "../../components/ui/tabs";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "../../components/ui/select";
+import { Button } from "../../components/ui/button";
 
 import { OverviewTab } from "./tabs/OverviewTab";
 import { MembersTab } from "./tabs/MembersTab";
@@ -30,6 +33,7 @@ export function RoomShow() {
     data: record,
     isLoading,
     error,
+    refetch,
   } = useResourceOne({
     resource: "rooms",
     id: roomId,
@@ -74,8 +78,17 @@ export function RoomShow() {
 
   if (error) {
     return (
-      <div className="rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-        {error.message || "Failed to load room."}
+      <div className="flex items-center gap-2 rounded-md border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <AlertCircle size={16} className="shrink-0" />
+        <span className="flex-1">{error.message || "Failed to load room."}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          className="shrink-0 text-destructive border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+        >
+          <RefreshCw size={14} />
+        </Button>
       </div>
     );
   }
@@ -108,42 +121,58 @@ export function RoomShow() {
           <h2 className="text-lg font-semibold text-foreground truncate">
             {translate("resources.rooms.name", { smart_count: 1 })}: {displayName}
           </h2>
-          {record.name && record.room_id && <p className="text-xs text-muted-foreground break-all">{record.room_id}</p>}
+          {record.name && record.room_id && <CopyableId value={String(record.room_id)} className="text-xs text-muted-foreground" />}
         </div>
       </div>
 
-      {/* Tab buttons */}
-      <div className="overflow-x-auto">
-        <div className="flex border-b border-border min-w-max">
-          {visibleTabs.map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors whitespace-nowrap border-b-2 -mb-px",
-                currentTab === tab.id
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
-              )}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Tabs */}
+      <Tabs value={currentTab} onValueChange={setActiveTab} className="flex flex-col gap-3">
+        {/* Tab selector — works at all screen sizes */}
+        <Select value={currentTab} onValueChange={setActiveTab}>
+          <SelectTrigger className="h-9 w-full sm:w-auto">
+            <SelectValue>
+              <span className="inline-flex items-center gap-2">
+                {visibleTabs.find(t => t.id === currentTab)?.icon}
+                {visibleTabs.find(t => t.id === currentTab)?.label}
+              </span>
+            </SelectValue>
+          </SelectTrigger>
+          <SelectContent className="max-h-[var(--radix-select-content-available-height,80svh)]">
+            {visibleTabs.map(tab => (
+              <SelectItem key={tab.id} value={tab.id}>
+                <span className="inline-flex items-center gap-2">
+                  {tab.icon}
+                  {tab.label}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      {/* Tab content */}
-      <div>
-        {currentTab === "overview" && <OverviewTab record={record} />}
-        {currentTab === "members" && <MembersTab roomId={roomId} />}
-        {currentTab === "media" && <MediaTab roomId={roomId} />}
-        {currentTab === "state" && <StateTab roomId={roomId} />}
-        {currentTab === "messages" && <MessagesTab record={record} />}
-        {currentTab === "hierarchy" && <HierarchyTab record={record} />}
-        {currentTab === "forward_extremities" && <ForwardExtremitiesTab roomId={roomId} />}
-      </div>
+        <TabsContent value="overview">
+          <OverviewTab record={record} />
+        </TabsContent>
+        <TabsContent value="members">
+          <MembersTab roomId={roomId} />
+        </TabsContent>
+        <TabsContent value="media">
+          <MediaTab roomId={roomId} />
+        </TabsContent>
+        <TabsContent value="state">
+          <StateTab roomId={roomId} />
+        </TabsContent>
+        <TabsContent value="messages">
+          <MessagesTab record={record} />
+        </TabsContent>
+        {visibleTabs.some(t => t.id === "hierarchy") && (
+          <TabsContent value="hierarchy">
+            <HierarchyTab record={record} />
+          </TabsContent>
+        )}
+        <TabsContent value="forward_extremities">
+          <ForwardExtremitiesTab roomId={roomId} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

@@ -8,9 +8,11 @@ import { useTranslate } from "../../../i18n/provider";
 
 interface RenewAccountValidityButtonProps {
   userId: string;
+  iconOnly?: boolean;
+  menuItem?: boolean;
 }
 
-export function RenewAccountValidityButton({ userId }: RenewAccountValidityButtonProps) {
+export function RenewAccountValidityButton({ userId, iconOnly, menuItem }: RenewAccountValidityButtonProps) {
   const [open, setOpen] = useState(false);
   const [expiryDate, setExpiryDate] = useState("");
   const [loading, setLoading] = useState(false);
@@ -51,10 +53,16 @@ export function RenewAccountValidityButton({ userId }: RenewAccountValidityButto
         type="button"
         onClick={handleOpen}
         disabled={loading}
-        className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        title={translate("resources.users.action.renew_account.label")}
+        className={iconOnly
+          ? "inline-flex items-center justify-center rounded-md size-7 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+          : menuItem
+          ? "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-accent disabled:opacity-50 cursor-default"
+          : "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors border border-border hover:bg-accent disabled:opacity-50"
+        }
       >
         {loading ? <Loader2 size={14} className="animate-spin" /> : <CalendarClock size={14} />}
-        {translate("resources.users.action.renew_account.label")}
+        {!iconOnly && translate("resources.users.action.renew_account.label")}
       </button>
 
       <ConfirmDialog

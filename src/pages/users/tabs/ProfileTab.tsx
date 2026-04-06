@@ -1,17 +1,30 @@
-import { useEffect, useState, useRef, useCallback } from "react";
-import { Lock, Ban, EyeOff, UserX, Trash2, ShieldAlert, AlertTriangle } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  Lock,
+  Ban,
+  EyeOff,
+  UserX,
+  Trash2,
+  ShieldAlert,
+  AlertTriangle,
+  Eye,
+  EyeOff as EyeOffIcon,
+  Wand2,
+} from "lucide-react";
 
 import { useTranslate } from "~/i18n/provider";
 import { isMAS } from "~/providers/data/mas";
 import { isSystemUser } from "~/utils/mxid";
-import { EditableAvatarField } from "../fields/EditableAvatarField";
-import { fetchAuthenticatedMedia } from "~/utils/fetchMedia";
+import { generateRandomPassword } from "~/utils/password";
 import { cn } from "~/lib/utils";
 
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "~/components/ui/card";
+import { Card, CardContent } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Checkbox } from "~/components/ui/checkbox";
+import { Button } from "~/components/ui/button";
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "~/components/ui/select";
+import { Separator } from "~/components/ui/separator";
 
 interface ProfileTabProps {
   record: Record<string, unknown>;
@@ -19,7 +32,8 @@ interface ProfileTabProps {
   formData: Record<string, unknown>;
 }
 
-function BooleanToggle({
+/* ── Toggle row — clean, borderless ── */
+function ToggleRow({
   label,
   helperText,
   icon,
@@ -27,6 +41,7 @@ function BooleanToggle({
   onChange,
   disabled,
   destructive,
+  indent,
 }: {
   label: string;
   helperText?: string;
@@ -35,15 +50,16 @@ function BooleanToggle({
   onChange: (val: boolean) => void;
   disabled?: boolean;
   destructive?: boolean;
+  indent?: boolean;
 }) {
   const id = `toggle-${label.replace(/\s+/g, "-").toLowerCase()}`;
 
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 rounded-lg border px-4 py-3 transition-colors",
-        disabled ? "opacity-50 cursor-not-allowed bg-muted/30" : "hover:bg-accent/50 cursor-pointer",
-        destructive && "border-destructive/30"
+        "flex items-center justify-between gap-3 rounded-md px-2.5 py-2 -mx-2.5 transition-colors",
+        indent && "ml-5",
+        disabled ? "opacity-40 cursor-not-allowed" : "hover:bg-accent/60 cursor-pointer",
       )}
       onClick={() => {
         if (!disabled) onChange(!checked);
@@ -57,20 +73,24 @@ function BooleanToggle({
         }
       }}
     >
-      <div className="flex items-start gap-3 min-w-0">
+      <div className="flex items-center gap-2.5 min-w-0">
         {icon && (
-          <span className={cn("mt-0.5 shrink-0", destructive ? "text-destructive" : "text-muted-foreground")}>
+          <span
+            className={cn(
+              "shrink-0 size-4 flex items-center justify-center",
+              destructive ? "text-destructive" : "text-muted-foreground",
+            )}
+          >
             {icon}
           </span>
         )}
-        <div className="flex flex-col gap-0.5 min-w-0">
-          <Label
-            htmlFor={id}
-            className={cn("text-sm font-medium leading-tight cursor-[inherit]", destructive && "text-destructive")}
-          >
+        <div className="flex flex-col min-w-0">
+          <span className={cn("text-sm font-medium leading-tight", destructive && "text-destructive")}>
             {label}
-          </Label>
-          {helperText && <span className="text-xs text-muted-foreground leading-snug">{helperText}</span>}
+          </span>
+          {helperText && (
+            <span className="text-[11px] text-muted-foreground leading-snug line-clamp-1">{helperText}</span>
+          )}
         </div>
       </div>
       <Checkbox
@@ -82,7 +102,7 @@ function BooleanToggle({
         disabled={disabled}
         className={cn(
           "shrink-0",
-          destructive && "data-[state=checked]:bg-destructive data-[state=checked]:border-destructive"
+          destructive && "data-[state=checked]:bg-destructive data-[state=checked]:border-destructive",
         )}
         onClick={e => e.stopPropagation()}
       />
@@ -90,6 +110,9 @@ function BooleanToggle({
   );
 }
 
+/* ══════════════════════════════════════════
+   ProfileTab — settings only (identity lives in header)
+   ══════════════════════════════════════════ */
 export function ProfileTab({ record, onChange, formData }: ProfileTabProps) {
   const translate = useTranslate();
   const masMode = isMAS();
@@ -99,11 +122,9 @@ export function ProfileTab({ record, onChange, formData }: ProfileTabProps) {
   const isSystem = isSystemUser(record.id as string);
   const isProtected = isOwnUser || isSystem;
 
-  // For erased toggle: only allow when deactivated
   const deactivated = formData.deactivated as boolean;
   const erased = formData.erased as boolean;
 
-  // If user unchecks erased, also uncheck deactivated
   useEffect(() => {
     if (record.erased === true && erased === false) {
       onChange("deactivated", false);
@@ -111,204 +132,176 @@ export function ProfileTab({ record, onChange, formData }: ProfileTabProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [erased]);
 
-  // Resolve mxc avatar URL into an HTTP blob URL for the editable avatar
-  const mxcURL = record.avatar_src as string | undefined;
-  const [resolvedAvatarUrl, setResolvedAvatarUrl] = useState<string | undefined>();
-  const blobRef = useRef<string>("");
-
-  const resolveAvatar = useCallback(async (mxc: string) => {
-    try {
-      const resp = await fetchAuthenticatedMedia(mxc, "thumbnail");
-      const blob = await resp.blob();
-      const url = URL.createObjectURL(blob);
-      blobRef.current = url;
-      setResolvedAvatarUrl(url);
-    } catch {
-      // silently fail
-    }
-  }, []);
-
-  useEffect(() => {
-    if (mxcURL) {
-      resolveAvatar(mxcURL);
-    } else {
-      setResolvedAvatarUrl(undefined);
-    }
-    return () => {
-      if (blobRef.current) {
-        URL.revokeObjectURL(blobRef.current);
-      }
-    };
-  }, [mxcURL, resolveAvatar]);
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="flex flex-col gap-5">
-      {/* ---- Profile ---- */}
-      <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col sm:flex-row gap-6">
-            {/* Avatar */}
-            <div className="flex flex-col items-center justify-start gap-3 sm:min-w-[120px]">
-              <EditableAvatarField
-                currentAvatarUrl={resolvedAvatarUrl}
-                onChange={file => {
-                  if (file) {
-                    onChange("avatar_file", { rawFile: file, title: file.name });
-                    onChange("avatar_erase", false);
-                  }
-                }}
-                onErase={() => {
-                  onChange("avatar_erase", true);
-                  onChange("avatar_file", null);
-                  setResolvedAvatarUrl(undefined);
-                }}
-              />
-            </div>
+    <Card>
+      <CardContent className="pt-4 pb-4 flex flex-col gap-0">
 
-            {/* Form fields */}
-            <div className="flex-1 flex flex-col gap-4">
-              {/* Display Name */}
-              <div className="space-y-2">
-                <Label htmlFor="displayname">{translate("resources.users.fields.displayname")}</Label>
-                <Input
-                  id="displayname"
-                  type="text"
-                  value={String(formData.displayname || "")}
-                  onChange={e => onChange("displayname", e.target.value)}
-                />
-              </div>
-
-              {/* User ID (read-only) */}
-              <div className="space-y-2">
-                <Label htmlFor="user-id" className="text-muted-foreground text-xs">
-                  {translate("resources.users.fields.id")}
+        {/* ── Fields: User Type + Password ── */}
+        {!masMode && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* User Type */}
+              <div className="space-y-1">
+                <Label htmlFor="user-type" className="text-xs">
+                  {translate("resources.users.fields.user_type")}
                 </Label>
-                <Input
-                  id="user-id"
-                  type="text"
-                  readOnly
-                  disabled
-                  value={String(record.id || "")}
-                  className="bg-muted text-xs h-8"
-                />
+                <Select
+                  value={formData.user_type ? String(formData.user_type) : "__none__"}
+                  onValueChange={val => onChange("user_type", val === "__none__" ? null : val)}
+                >
+                  <SelectTrigger className="h-8 w-full text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">{"\u2014"}</SelectItem>
+                    <SelectItem value="bot">bot</SelectItem>
+                    <SelectItem value="support">support</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
-              {/* MAS ID (read-only, conditional) */}
-              {masMode && Boolean(record.mas_id) && (
-                <div className="space-y-2">
-                  <Label htmlFor="mas-id" className="text-muted-foreground text-xs">
-                    {translate("resources.mas_users.fields.id")}
-                  </Label>
-                  <Input
-                    id="mas-id"
-                    type="text"
-                    readOnly
-                    disabled
-                    value={String(record.mas_id || "")}
-                    className="bg-muted text-xs h-8"
-                  />
+              {/* Password */}
+              <div className="space-y-1">
+                <Label htmlFor="password" className="text-xs">
+                  {translate("resources.users.fields.password")}
+                </Label>
+                <div className="flex gap-1">
+                  <div className="relative flex-1">
+                    <Input
+                      id="password"
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      value={String(formData.password || "")}
+                      onChange={e => onChange("password", e.target.value)}
+                      className="h-8 pr-7 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(p => !p)}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      tabIndex={-1}
+                    >
+                      {showPassword ? <EyeOffIcon size={13} /> : <Eye size={13} />}
+                    </button>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 shrink-0"
+                    onClick={() => {
+                      onChange("password", generateRandomPassword());
+                      setShowPassword(true);
+                    }}
+                    title={translate("resources.users.action.generate_password")}
+                  >
+                    <Wand2 size={14} />
+                  </Button>
                 </div>
-              )}
+                <p className="text-[10px] text-muted-foreground leading-tight">
+                  {translate("resources.users.helper.password")}
+                </p>
+              </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      {/* ---- Account Restrictions ---- */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">
-            {translate("ketesa.users.tabs.account_status") || "Account status"}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-2">
-            {!masMode && (
-              <BooleanToggle
-                label={translate("resources.users.fields.suspended")}
-                helperText={translate("resources.users.helper.suspend")}
-                icon={<Ban size={16} />}
-                checked={!!formData.suspended}
-                onChange={v => onChange("suspended", v)}
-                disabled={isProtected}
+            <Separator className="my-4" />
+          </>
+        )}
+
+        {/* MAS ID — read-only context info */}
+        {masMode && Boolean(record.mas_id) && (
+          <>
+            <div className="space-y-1">
+              <Label htmlFor="mas-id" className="text-muted-foreground text-[11px]">
+                {translate("resources.mas_users.fields.id")}
+              </Label>
+              <Input
+                id="mas-id"
+                readOnly
+                disabled
+                value={String(record.mas_id || "")}
+                className="bg-muted/50 text-[11px] h-7 border-transparent max-w-sm"
               />
-            )}
-            <BooleanToggle
+            </div>
+            <Separator className="my-4" />
+          </>
+        )}
+
+        {/* ── Status toggles — two columns, max-width to keep checkboxes close ── */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-0">
+          {/* Account Status */}
+          <div className="max-w-md">
+            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1 px-2.5 -mx-2.5">
+              {translate("ketesa.users.tabs.account_status") || "Account status"}
+            </p>
+            <ToggleRow
+              label={translate("resources.users.fields.suspended")}
+              helperText={translate("resources.users.helper.suspend")}
+              icon={<Ban size={14} />}
+              checked={!!formData.suspended}
+              onChange={v => onChange("suspended", v)}
+              disabled={isProtected}
+            />
+            <ToggleRow
               label={translate("resources.users.fields.locked")}
               helperText={translate("resources.users.helper.lock")}
-              icon={<Lock size={16} />}
+              icon={<Lock size={14} />}
               checked={!!formData.locked}
               onChange={v => onChange("locked", v)}
               disabled={isProtected}
             />
-            {masMode && (
-              <BooleanToggle
-                label={translate("resources.users.fields.suspended")}
-                helperText={translate("resources.users.helper.suspend")}
-                icon={<Ban size={16} />}
-                checked={!!formData.suspended}
-                onChange={v => onChange("suspended", v)}
-                disabled={isProtected}
-              />
-            )}
-            <BooleanToggle
+            <ToggleRow
               label={translate("resources.users.fields.shadow_banned")}
               helperText={translate("resources.users.helper.shadow_ban")}
-              icon={<EyeOff size={16} />}
+              icon={<EyeOff size={14} />}
               checked={!!formData.shadow_banned}
               onChange={v => onChange("shadow_banned", v)}
               disabled={isProtected}
             />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* ---- Danger Zone ---- */}
-      <Card className="border-destructive/30">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-sm font-medium uppercase tracking-wider text-destructive">
-            <AlertTriangle size={14} />
-            {translate("ketesa.users.danger_zone")}
-          </CardTitle>
-          <CardDescription>{translate("resources.users.helper.deactivate")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col gap-2">
-            <BooleanToggle
+          {/* Danger Zone */}
+          <div className="max-w-md">
+            <p className="flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-destructive mb-1 px-2.5 -mx-2.5">
+              <AlertTriangle size={11} />
+              {translate("ketesa.users.danger_zone")}
+            </p>
+            <ToggleRow
               label={translate("resources.users.fields.admin")}
               helperText={translate("resources.users.helper.admin")}
-              icon={<ShieldAlert size={16} />}
+              icon={<ShieldAlert size={14} />}
               checked={!!formData.admin}
               onChange={v => onChange("admin", v)}
               disabled={isProtected}
               destructive
             />
-            <BooleanToggle
+            <ToggleRow
               label={translate("resources.users.fields.deactivated")}
               helperText={translate("resources.users.helper.deactivate")}
-              icon={<UserX size={16} />}
+              icon={<UserX size={14} />}
               checked={!!formData.deactivated}
               onChange={v => onChange("deactivated", v)}
               disabled={isProtected}
               destructive
             />
             {!masMode && (
-              <div className="ml-6">
-                <BooleanToggle
-                  label={translate("resources.users.fields.erased")}
-                  helperText={translate("resources.users.helper.erase")}
-                  icon={<Trash2 size={16} />}
-                  checked={!!formData.erased}
-                  onChange={v => onChange("erased", v)}
-                  disabled={isProtected || !deactivated}
-                  destructive
-                />
-              </div>
+              <ToggleRow
+                label={translate("resources.users.fields.erased")}
+                helperText={translate("resources.users.helper.erase")}
+                icon={<Trash2 size={14} />}
+                checked={!!formData.erased}
+                onChange={v => onChange("erased", v)}
+                disabled={isProtected || !deactivated}
+                destructive
+                indent
+              />
             )}
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
