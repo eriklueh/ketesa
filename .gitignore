@@ -3,6 +3,11 @@
 
 ## local state
 docs/apis/*
+
+## Claude tooling (local only)
+CLAUDE.md
+.claude/
+.upstream-sync-point
 docs/testdata/postgres.data
 docs/testdata/synapse.data
 

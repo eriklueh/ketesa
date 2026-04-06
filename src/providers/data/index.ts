@@ -450,7 +450,15 @@ const baseDataProvider: SynapseDataProvider = {
       ? endpoint_url
       : `${endpoint_url}?${new URLSearchParams(filterUndefined(query)).toString()}`;
 
-    const { json } = await jsonClient(url);
+    let json: Record<string, any>;
+    try {
+      ({ json } = await jsonClient(url));
+    } catch (error) {
+      if (res.ignoredErrors?.includes((error as any)?.status)) {
+        return { data: [], total: 0 };
+      }
+      throw error;
+    }
     let formattedData = await Promise.all(json[res.data].map(res.map));
 
     if (res.isMAS) {

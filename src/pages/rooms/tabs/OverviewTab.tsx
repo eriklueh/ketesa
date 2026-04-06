@@ -2,6 +2,7 @@ import { Lock, LockOpen, Shield, Globe, Users, Hash, Cpu, Eye } from "lucide-rea
 
 import { useTranslate } from "../../../i18n/provider";
 import { CopyableId } from "../../../components/shared/CopyableId";
+import { tt } from "../../../utils/safety";
 import type { RaRecord } from "../../../providers/types/ra-compat";
 
 function LabeledField({ label, children }: { label: string; children: React.ReactNode }) {
@@ -109,13 +110,13 @@ export function OverviewTab({ record }: OverviewTabProps) {
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <LabeledField label={translate("resources.rooms.fields.join_rules")}>
-              {record.join_rules ? translate(`resources.rooms.enums.join_rules.${record.join_rules}`) : "\u2014"}
+              {record.join_rules ? tt(translate, `resources.rooms.enums.join_rules.${record.join_rules}`, record.join_rules) : "\u2014"}
             </LabeledField>
             <LabeledField label={translate("resources.rooms.fields.guest_access")}>
               <span className="inline-flex items-center gap-1">
                 <Globe size={14} className="text-muted-foreground" />
                 {record.guest_access
-                  ? translate(`resources.rooms.enums.guest_access.${record.guest_access}`)
+                  ? tt(translate, `resources.rooms.enums.guest_access.${record.guest_access}`, record.guest_access)
                   : "\u2014"}
               </span>
             </LabeledField>
@@ -123,7 +124,7 @@ export function OverviewTab({ record }: OverviewTabProps) {
               <span className="inline-flex items-center gap-1">
                 <Eye size={14} className="text-muted-foreground" />
                 {record.history_visibility
-                  ? translate(`resources.rooms.enums.history_visibility.${record.history_visibility}`)
+                  ? tt(translate, `resources.rooms.enums.history_visibility.${record.history_visibility}`, record.history_visibility)
                   : "\u2014"}
               </span>
             </LabeledField>
